@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UniPulse mark from design/unipulse-mark.svg, scaled into the adaptive-icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <group
+        android:pivotX="256"
+        android:pivotY="256"
+        android:scaleX="0.8"
+        android:scaleY="0.8">
+        <path
+            android:pathData="M176 330V218a80 80 0 0 1 160 0v112"
+            android:fillColor="#00000000"
+            android:strokeColor="#35D0C3"
+            android:strokeWidth="28"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M145 330h222M224 385a34 34 0 0 0 64 0"
+            android:fillColor="#00000000"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="24"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M92 238h36m256 0h36M256 92v34"
+            android:fillColor="#00000000"
+            android:strokeColor="#35D0C3"
+            android:strokeWidth="18"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

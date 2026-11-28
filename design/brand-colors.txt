@@ -1,0 +1,6 @@
+Navy background: #0B1220
+Card surface: #151F31
+Turquoise accent: #35D0C3
+Secondary text: #9AA9BC
+Primary text: #FFFFFF
+Warning: #FF8A8A
