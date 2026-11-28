@@ -8,7 +8,7 @@
 5. صورة ترويجية: هاتف يعرض جدولاً أسبوعياً وبطاقة "المحاضرة القادمة".
 
 ## برومبتات جاهزة لتوليد الصور
-- App icon: "Minimal premium app icon for UniPulse, a clean white notification bell merged with a subtle audio waveform, deep navy background, turquoise accent, flat vector, no text, centered, rounded-square composition."
+- App icon: "Minimal premium app icon for Madu, a clean white notification bell merged with a subtle audio waveform, deep navy background, turquoise accent, flat vector, no text, centered, rounded-square composition."
 - Onboarding: "Premium editorial illustration for a university lecture planner app, student desk with notebook, timetable, headphones and smartphone, deep navy and teal palette, clean modern vector-meets-3D style, no readable text, 16:9."
 - Empty state: "Minimal friendly illustration of a weekly calendar and headphones, dark navy and turquoise palette, transparent-looking clean vector style, no text."
 

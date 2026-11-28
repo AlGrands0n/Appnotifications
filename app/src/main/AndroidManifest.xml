@@ -6,8 +6,8 @@
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:label="UniPulse"
-        android:theme="@style/Theme.UniPulse"
+        android:label="مادو"
+        android:theme="@style/Theme.Madu"
         android:supportsRtl="true">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>

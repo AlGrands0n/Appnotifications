@@ -23,7 +23,9 @@ class LectureAlarmReceiver : BroadcastReceiver() {
         // Without the notification permission, or with notifications turned off, nothing can be shown.
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
 
-        val channelId = "lecture_${id}_${intent.getIntExtra("minutesBefore", 0)}"
+        val minutesBefore = intent.getIntExtra("minutesBefore", 0)
+        // Android fixes a channel's sound when it is created, so a different sound needs a different channel id.
+        val channelId = "lecture_${id}_${minutesBefore}_${sound.hashCode()}"
         val channel = NotificationChannel(channelId, "تنبيه $title", NotificationManager.IMPORTANCE_HIGH)
         if (sound.isNotBlank()) {
             channel.setSound(

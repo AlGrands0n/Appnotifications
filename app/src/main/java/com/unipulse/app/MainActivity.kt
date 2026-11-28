@@ -11,6 +11,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -48,15 +49,17 @@ class MainActivity : ComponentActivity() {
         }
         // Re-register every lecture's alarms on launch, which repairs a force-stop or a missed reschedule.
         loadLectures(this).forEach { scheduleLecture(this, it) }
-        setContent { UniPulseApp() }
+        setContent { MaduApp() }
     }
 }
 
 @Composable
-fun UniPulseApp() {
+fun MaduApp() {
     val context = LocalContext.current
     var lectures by remember { mutableStateOf(loadLectures(context)) }
-    var showAdd by remember { mutableStateOf(false) }
+    var showDialog by remember { mutableStateOf(false) }
+    // Non-null while the dialog edits an existing lecture; null while it adds a new one.
+    var editing by remember { mutableStateOf<Lecture?>(null) }
     var selectedSound by remember { mutableStateOf<Uri?>(null) }
 
     // Re-check permissions every time the screen resumes, e.g. after returning from Settings.
@@ -93,13 +96,21 @@ fun UniPulseApp() {
         Scaffold(
             containerColor = Navy,
             floatingActionButton = {
-                FloatingActionButton(onClick = { showAdd = true }, containerColor = Cyan, contentColor = Navy) {
+                FloatingActionButton(
+                    onClick = {
+                        editing = null
+                        selectedSound = null
+                        showDialog = true
+                    },
+                    containerColor = Cyan,
+                    contentColor = Navy
+                ) {
                     Icon(painterResource(R.drawable.ic_add), contentDescription = "إضافة محاضرة")
                 }
             }
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding).padding(20.dp)) {
-                Text("UniPulse", color = Cyan, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text("مادو · Madu", color = Cyan, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 Text("نبض محاضراتك", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
                 Text("جدولك الجامعي، وتنبيهاتك في مكان واحد", color = Muted, fontSize = 13.sp)
                 Spacer(Modifier.height(22.dp))
@@ -134,7 +145,17 @@ fun UniPulseApp() {
                     ) {
                         items(sorted) { item ->
                             Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
-                                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            editing = item
+                                            selectedSound = item.soundUri.takeIf { it.isNotBlank() }?.let { Uri.parse(it) }
+                                            showDialog = true
+                                        }
+                                        .padding(14.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
                                     Column(Modifier.weight(1f)) {
                                         Text(item.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                                         Text(lectureSummary(item), color = Muted, fontSize = 12.sp)
@@ -155,30 +176,59 @@ fun UniPulseApp() {
                     }
                 }
                 Spacer(Modifier.height(10.dp))
-                Text("التنبيه: قبل المحاضرة بـ 30 دقيقة و10 دقائق وعند بدايتها.", color = Muted, fontSize = 11.sp)
+                Text(
+                    "اضغط أي محاضرة لتعديلها. التنبيه: قبل المحاضرة بـ 30 دقيقة و10 دقائق وعند بدايتها.",
+                    color = Muted,
+                    fontSize = 11.sp
+                )
             }
         }
 
-        if (showAdd) {
+        if (showDialog) {
             AddLectureDialog(
-                onDismiss = { showAdd = false; selectedSound = null },
+                initial = editing,
+                onDismiss = {
+                    showDialog = false
+                    editing = null
+                    selectedSound = null
+                },
                 onPickSound = { audioPicker.launch(arrayOf("audio/*")) },
                 soundName = selectedSound?.lastPathSegment ?: "لم يتم اختيار صوت",
                 onSave = { title, day, hour, minute, room ->
-                    val newLecture = Lecture(
-                        id = (lectures.maxOfOrNull { it.id } ?: 0) + 1,
-                        title = title,
-                        day = day,
-                        hour = hour,
-                        minute = minute,
-                        room = room,
-                        soundUri = selectedSound?.toString().orEmpty()
-                    )
-                    lectures = lectures + newLecture
+                    val current = editing
+                    val soundUri = selectedSound?.toString().orEmpty()
+                    val saved = if (current == null) {
+                        Lecture(
+                            id = (lectures.maxOfOrNull { it.id } ?: 0) + 1,
+                            title = title,
+                            day = day,
+                            hour = hour,
+                            minute = minute,
+                            room = room,
+                            soundUri = soundUri
+                        )
+                    } else {
+                        current.copy(
+                            title = title,
+                            day = day,
+                            hour = hour,
+                            minute = minute,
+                            room = room,
+                            soundUri = soundUri
+                        )
+                    }
+                    lectures = if (current == null) {
+                        lectures + saved
+                    } else {
+                        lectures.map { if (it.id == saved.id) saved else it }
+                    }
                     saveLectures(context, lectures)
-                    scheduleLecture(context, newLecture)
+                    // Drop the old alarms first, so a changed time or day does not leave a stale reminder behind.
+                    if (current != null) cancelAlarm(context, current.id)
+                    scheduleLecture(context, saved)
                     selectedSound = null
-                    showAdd = false
+                    editing = null
+                    showDialog = false
                 }
             )
         }
@@ -215,16 +265,18 @@ private fun PermissionWarning(notificationsOff: Boolean) {
     }
 }
 
+/** Adds a lecture when [initial] is null, otherwise edits it; the fields start filled with its values. */
 @Composable
 private fun AddLectureDialog(
+    initial: Lecture?,
     onDismiss: () -> Unit, onPickSound: () -> Unit, soundName: String,
     onSave: (String, Int, Int, Int, String) -> Unit
 ) {
-    var title by remember { mutableStateOf("") }
-    var day by remember { mutableIntStateOf(1) }
-    var hour by remember { mutableStateOf("09") }
-    var minute by remember { mutableStateOf("00") }
-    var room by remember { mutableStateOf("") }
+    var title by remember { mutableStateOf(initial?.title.orEmpty()) }
+    var day by remember { mutableIntStateOf(initial?.day ?: 1) }
+    var hour by remember { mutableStateOf(initial?.let { "%02d".format(it.hour) } ?: "09") }
+    var minute by remember { mutableStateOf(initial?.let { "%02d".format(it.minute) } ?: "00") }
+    var room by remember { mutableStateOf(initial?.room.orEmpty()) }
     val hourValue = hour.toIntOrNull()
     val minuteValue = minute.toIntOrNull()
     val hourError = hourValue == null || hourValue !in 0..23
@@ -232,7 +284,7 @@ private fun AddLectureDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("إضافة محاضرة") },
+        title = { Text(if (initial == null) "إضافة محاضرة" else "تعديل المحاضرة") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(title, { title = it }, label = { Text("اسم المادة") }, singleLine = true)
