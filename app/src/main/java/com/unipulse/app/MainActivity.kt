@@ -17,11 +17,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -29,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -98,7 +94,7 @@ fun UniPulseApp() {
             containerColor = Navy,
             floatingActionButton = {
                 FloatingActionButton(onClick = { showAdd = true }, containerColor = Cyan, contentColor = Navy) {
-                    Icon(Icons.Default.Add, contentDescription = "إضافة محاضرة")
+                    Icon(painterResource(R.drawable.ic_add), contentDescription = "إضافة محاضرة")
                 }
             }
         ) { padding ->
@@ -116,7 +112,7 @@ fun UniPulseApp() {
                 Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(22.dp)) {
                     Column(Modifier.fillMaxWidth().padding(18.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.NotificationsActive, null, tint = Cyan)
+                            Icon(painterResource(R.drawable.ic_notifications), null, tint = Cyan)
                             Spacer(Modifier.width(8.dp))
                             Text("المحاضرة القادمة", color = Muted)
                         }
@@ -143,7 +139,11 @@ fun UniPulseApp() {
                                         Text(item.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                                         Text(lectureSummary(item), color = Muted, fontSize = 12.sp)
                                     }
-                                    Icon(Icons.Default.MusicNote, null, tint = if (item.soundUri.isNotBlank()) Cyan else Muted)
+                                    Icon(
+                                        painterResource(R.drawable.ic_music_note),
+                                        null,
+                                        tint = if (item.soundUri.isNotBlank()) Cyan else Muted
+                                    )
                                     TextButton(onClick = {
                                         lectures = lectures.filterNot { it.id == item.id }
                                         saveLectures(context, lectures)
@@ -191,7 +191,7 @@ private fun PermissionWarning(notificationsOff: Boolean) {
     Card(colors = CardDefaults.cardColors(containerColor = WarnPanel), shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.fillMaxWidth().padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Warning, null, tint = Danger)
+                Icon(painterResource(R.drawable.ic_warning), null, tint = Danger)
                 Spacer(Modifier.width(8.dp))
                 Text("التنبيهات غير مكتملة", color = Danger, fontWeight = FontWeight.Bold)
             }
@@ -265,7 +265,7 @@ private fun AddLectureDialog(
                 }
                 OutlinedTextField(room, { room = it }, label = { Text("القاعة / المكان") }, singleLine = true)
                 OutlinedButton(onClick = onPickSound, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Default.MusicNote, null)
+                    Icon(painterResource(R.drawable.ic_music_note), null)
                     Spacer(Modifier.width(6.dp))
                     Text("اختيار أغنية أو نغمة")
                 }
