@@ -50,6 +50,8 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 33) {
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 100)
         }
+        // Re-register every lecture's alarms on launch, which repairs a force-stop or a missed reschedule.
+        loadLectures(this).forEach { scheduleLecture(this, it) }
         setContent { UniPulseApp() }
     }
 }
@@ -223,6 +225,11 @@ private fun AddLectureDialog(
     var hour by remember { mutableStateOf("09") }
     var minute by remember { mutableStateOf("00") }
     var room by remember { mutableStateOf("") }
+    val hourValue = hour.toIntOrNull()
+    val minuteValue = minute.toIntOrNull()
+    val hourError = hourValue == null || hourValue !in 0..23
+    val minuteError = minuteValue == null || minuteValue !in 0..59
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("إضافة محاضرة") },
@@ -239,8 +246,22 @@ private fun AddLectureDialog(
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(hour, { hour = it.filter(Char::isDigit).take(2) }, label = { Text("الساعة") }, modifier = Modifier.weight(1f))
-                    OutlinedTextField(minute, { minute = it.filter(Char::isDigit).take(2) }, label = { Text("الدقيقة") }, modifier = Modifier.weight(1f))
+                    OutlinedTextField(
+                        value = hour,
+                        onValueChange = { hour = it.filter(Char::isDigit).take(2) },
+                        label = { Text("الساعة") },
+                        isError = hourError,
+                        supportingText = { if (hourError) Text("من 0 إلى 23") },
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = minute,
+                        onValueChange = { minute = it.filter(Char::isDigit).take(2) },
+                        label = { Text("الدقيقة") },
+                        isError = minuteError,
+                        supportingText = { if (minuteError) Text("من 0 إلى 59") },
+                        modifier = Modifier.weight(1f)
+                    )
                 }
                 OutlinedTextField(room, { room = it }, label = { Text("القاعة / المكان") }, singleLine = true)
                 OutlinedButton(onClick = onPickSound, modifier = Modifier.fillMaxWidth()) {
@@ -252,13 +273,13 @@ private fun AddLectureDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = {
-                val h = hour.toIntOrNull()
-                val m = minute.toIntOrNull()
-                if (title.isNotBlank() && h != null && m != null && h in 0..23 && m in 0..59) {
-                    onSave(title.trim(), day, h, m, room.trim())
+            TextButton(
+                enabled = title.isNotBlank() && !hourError && !minuteError,
+                onClick = {
+                    // Enabled only when hour and minute parse, so toInt() cannot fail here.
+                    onSave(title.trim(), day, hour.toInt(), minute.toInt(), room.trim())
                 }
-            }) { Text("حفظ") }
+            ) { Text("حفظ") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("إلغاء") } }
     )
